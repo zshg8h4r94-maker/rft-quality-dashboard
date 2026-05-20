@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RFT Quality Dashboard — Welspun India Ltd</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f1923; color: #e8edf2; min-height: 100vh; }
+
+  .topbar {
+    background: #111d2b;
+    border-bottom: 2px solid #1a6fa8;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 14px; }
+  .logo-box {
+    background: #1a6fa8;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 4px;
+    letter-spacing: .05em;
+  }
+  .title-block h1 { font-size: 16px; font-weight: 600; color: #e8edf2; }
+  .title-block p { font-size: 11px; color: #6b8aa8; margin-top: 1px; }
+  .topbar-right { display: flex; gap: 16px; align-items: center; }
+  .meta-pill {
+    font-size: 11px;
+    color: #6b8aa8;
+    background: #1a2a3a;
+    padding: 4px 10px;
+    border-radius: 99px;
+    border: 1px solid #1e3a50;
+  }
+  .badge-live {
+    font-size: 10px;
+    background: #0d4a1e;
+    color: #4ade80;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid #166534;
+    font-weight: 600;
+    letter-spacing: .05em;
+  }
+
+  .nav-tabs {
+    background: #111d2b;
+    border-bottom: 1px solid #1e3a50;
+    display: flex;
+    padding: 0 24px;
+    gap: 0;
+  }
+  .tab {
+    font-size: 12px;
+    padding: 10px 18px;
+    color: #6b8aa8;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .tab:hover { color: #a8c4dc; }
+  .tab.active { color: #5ab5f7; border-bottom-color: #5ab5f7; font-weight: 600; }
+
+  .main { padding: 20px 24px; }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .kpi-card {
+    background: #111d2b;
+    border: 1px solid #1e3a50;
+    border-radius: 6px;
+    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .kpi-card.green::before { background: #22c55e; }
+  .kpi-card.blue::before { background: #5ab5f7; }
+  .kpi-card.amber::before { background: #f59e0b; }
+  .kpi-card.red::before { background: #ef4444; }
+  .kpi-card.purple::before { background: #a78bfa; }
+  .kpi-label { font-size: 10px; color: #6b8aa8; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .kpi-value { font-size: 28px; font-weight: 700; line-height: 1; }
+  .kpi-value.green { color: #22c55e; }
+  .kpi-value.blue { color: #5ab5f7; }
+  .kpi-value.amber { color: #f59e0b; }
+  .kpi-value.red { color: #ef4444; }
+  .kpi-value.purple { color: #a78bfa; }
+  .kpi-sub { font-size: 11px; color: #6b8aa8; margin-top: 5px; }
+  .kpi-change { font-size: 11px; font-weight: 600; }
+  .kpi-change.up { color: #22c55e; }
+  .kpi-change.down { color: #ef4444; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid-13 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid-31 { display: grid; grid-template-columns: 1fr 1.4fr; gap: 14px; margin-bottom: 14px; }
+
+  .panel {
+    background: #111d2b;
+    border: 1px solid #1e3a50;
+    border-radius: 6px;
+    padding: 16px;
+  }
+  .panel-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #a8c4dc;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel-title span { font-weight: 400; color: #6b8aa8; font-size: 11px; text-transform: none; }
+
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* RFT Gauge */
+  .gauge-wrap { display: flex; flex-direction: column; align-items: center; padding: 8px 0; }
+  .gauge-number { font-size: 42px; font-weight: 800; color: #22c55e; margin-top: -10px; }
+  .gauge-sub { font-size: 12px; color: #6b8aa8; }
+  .gauge-bar-wrap { width: 100%; background: #1e3a50; border-radius: 99px; height: 10px; margin: 10px 0 4px; overflow: hidden; }
+  .gauge-bar { height: 10px; border-radius: 99px; background: linear-gradient(90deg, #ef4444 0%, #f59e0b 50%, #22c55e 80%); width: 93%; }
+  .gauge-labels { display: flex; justify-content: space-between; font-size: 10px; color: #6b8aa8; width: 100%; }
+
+  /* pH table */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .data-table th { background: #0f1923; color: #6b8aa8; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; padding: 7px 10px; text-align: left; border-bottom: 1px solid #1e3a50; }
+  .data-table td { padding: 8px 10px; border-bottom: 1px solid #162030; color: #c8d8e8; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: #162030; }
+  .ph-pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+  .ph-ok { background: #0d4a1e; color: #4ade80; }
+  .ph-warn { background: #451a03; color: #fb923c; }
+  .ph-bad { background: #450a0a; color: #f87171; }
+
+  /* Machine status */
+  .machine-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .m-card { background: #0f1923; border-radius: 4px; padding: 10px 8px; text-align: center; border: 1px solid #1e3a50; }
+  .m-id { font-size: 11px; font-weight: 700; color: #5ab5f7; margin-bottom: 3px; }
+  .m-type { font-size: 10px; color: #6b8aa8; margin-bottom: 4px; }
+  .m-wi { font-size: 12px; font-weight: 600; }
+  .wi-good { color: #22c55e; }
+  .wi-mid { color: #f59e0b; }
+  .wi-low { color: #ef4444; }
+  .m-status { font-size: 9px; margin-top: 4px; padding: 2px 5px; border-radius: 3px; }
+  .s-ok { background: #0d4a1e; color: #4ade80; }
+  .s-warn { background: #451a03; color: #fb923c; }
+
+  /* Dosing table */
+  .dosing-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #162030; font-size: 12px; }
+  .dosing-row:last-child { border-bottom: none; }
+  .dosing-label { min-width: 80px; color: #6b8aa8; font-size: 11px; }
+  .dosing-bar-bg { flex: 1; background: #1e3a50; border-radius: 99px; height: 8px; overflow: hidden; }
+  .dosing-bar { height: 8px; border-radius: 99px; }
+  .set-bar { background: #1a6fa8; }
+  .actual-bar { background: #ef4444; }
+  .dosing-val { min-width: 50px; text-align: right; font-size: 11px; color: #a8c4dc; font-weight: 600; }
+
+  /* Process flow */
+  .flow { display: flex; align-items: center; flex-wrap: wrap; gap: 0; margin: 8px 0; }
+  .flow-step { background: #1a2a3a; border: 1px solid #1e3a50; border-radius: 4px; padding: 6px 10px; font-size: 10px; color: #a8c4dc; text-align: center; }
+  .flow-arrow { color: #1a6fa8; font-size: 14px; padding: 0 4px; }
+  .flow-step.highlight { background: #0d2a4a; border-color: #5ab5f7; color: #5ab5f7; font-weight: 600; }
+  .flow-step.problem { background: #2a0d0d; border-color: #ef4444; color: #ef4444; }
+
+  /* Legend */
+  .legend { display: flex; gap: 16px; font-size: 11px; color: #6b8aa8; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* Buyer donut label */
+  .donut-labels { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .dl-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .dl-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .dl-name { flex: 1; color: #a8c4dc; }
+  .dl-pct { color: #e8edf2; font-weight: 600; }
+
+  .footer {
+    border-top: 1px solid #1e3a50;
+    padding: 10px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    color: #3d5a70;
+  }
+
+  .section-hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo-box">WELSPUN</div>
+    <div class="title-block">
+      <h1>RFT Quality Analytics Dashboard</h1>
+      <p>Vapi Processing Plant &nbsp;|&nbsp; Terry Towel Division &nbsp;|&nbsp; Analyst: Amritpal Singh</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="meta-pill">38 Machines &nbsp;|&nbsp; 101 Chambers</span>
+    <span class="meta-pill">Jun – Aug 2023</span>
+    <span class="badge-live">&#9679; LIVE</span>
+  </div>
+</div>
+
+<div class="nav-tabs">
+  <div class="tab active" onclick="showTab('overview', this)">Overview</div>
+  <div class="tab" onclick="showTab('ph', this)">pH Analysis</div>
+  <div class="tab" onclick="showTab('dosing', this)">Dosing Study</div>
+  <div class="tab" onclick="showTab('whiteness', this)">Whiteness Index</div>
+  <div class="tab" onclick="showTab('machines', this)">Machine Status</div>
+</div>
+
+<!-- OVERVIEW TAB -->
+<div id="tab-overview" class="main">
+  <div class="kpi-row">
+    <div class="kpi-card green">
+      <div class="kpi-label">RFT Rate Achieved</div>
+      <div class="kpi-value green">93%</div>
+      <div class="kpi-sub"><span class="kpi-change up">▲ +4pp</span> from baseline 89%</div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-label">Batches Monitored</div>
+      <div class="kpi-value blue">38</div>
+      <div class="kpi-sub">Across 3 bays</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-label">Avg Process Time</div>
+      <div class="kpi-value amber">9.3h</div>
+      <div class="kpi-sub">Target: 9.0h per cycle</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Process Deviations</div>
+      <div class="kpi-value red">↓20%</div>
+      <div class="kpi-sub">Reduction post-fix</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Global Buyers</div>
+      <div class="kpi-value purple">50+</div>
+      <div class="kpi-sub">Countries served</div>
+    </div>
+  </div>
+
+  <div class="grid-13">
+    <div class="panel">
+      <div class="panel-title">RFT Trend — Baseline vs Improved <span>Weekly avg</span></div>
+      <div class="chart-wrap" style="height:220px;">
+        <canvas id="rftTrend" role="img" aria-label="Line chart showing RFT improvement from 89% to 93% over 8 weeks">RFT improved from 89% baseline to 93% over the study period.</canvas>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Current RFT Score</div>
+      <div class="gauge-wrap">
+        <div style="height:140px; position:relative; width:100%;">
+          <canvas id="gaugeChart" role="img" aria-label="Gauge showing RFT at 93 percent">RFT rate: 93%</canvas>
+        </div>
+        <div class="gauge-number">93%</div>
+        <div class="gauge-sub">Right First Time — Terry Towel Processing</div>
+        <div class="gauge-bar-wrap"><div class="gauge-bar"></div></div>
+        <div class="gauge-labels"><span>0%</span><span>Target 90%</span><span>100%</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="panel">
+      <div class="panel-title">Root Causes Identified</div>
+      <div class="chart-wrap" style="height:180px;">
+        <canvas id="causeChart" role="img" aria-label="Bar chart of root causes: timing delay, pH deviation, machine fault, under capacity, manual error">Root cause breakdown of RFT failures.</canvas>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Fabric Type Distribution <span>by batch count</span></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:center;">
+        <div class="chart-wrap" style="height:160px;">
+          <canvas id="fiberChart" role="img" aria-label="Donut chart showing Carded 40%, Solucell 30%, Hygro 20%, Combed 10%">Fabric types: Carded 40%, Solucell 30%, Hygro 20%, Combed 10%</canvas>
+        </div>
+        <div class="donut-labels">
+          <div class="dl-row"><div class="dl-dot" style="background:#5ab5f7"></div><div class="dl-name">Carded</div><div class="dl-pct">40%</div></div>
+          <div class="dl-row"><div class="dl-dot" style="background:#a78bfa"></div><div class="dl-name">Solucell</div><div class="dl-pct">30%</div></div>
+          <div class="dl-row"><div class="dl-dot" style="background:#22c55e"></div><div class="dl-name">Hygro</div><div class="dl-pct">20%</div></div>
+          <div class="dl-row"><div class="dl-dot" style="background:#f59e0b"></div><div class="dl-name">Combed</div><div class="dl-pct">10%</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Key Buyers Monitored</div>
+      <div class="chart-wrap" style="height:180px;">
+        <canvas id="buyerChart" role="img" aria-label="Horizontal bar chart of batches per buyer: IKEA, Walmart, Christy, Kohl's, Sheridan, Others">Batch distribution by buyer.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:14px;">
+    <div class="panel-title">Process Flow — Dyeing Cycle <span>Identified problem stages highlighted</span></div>
+    <div class="flow">
+      <div class="flow-step">PPC Plan</div><div class="flow-arrow">→</div>
+      <div class="flow-step">Greige Fabric</div><div class="flow-arrow">→</div>
+      <div class="flow-step highlight">Batch Making</div><div class="flow-arrow">→</div>
+      <div class="flow-step">Pretreatment</div><div class="flow-arrow">→</div>
+      <div class="flow-step problem">Dyeing</div><div class="flow-arrow">→</div>
+      <div class="flow-step highlight">pH Check</div><div class="flow-arrow">→</div>
+      <div class="flow-step">After Treatment</div><div class="flow-arrow">→</div>
+      <div class="flow-step">Rope Opener</div><div class="flow-arrow">→</div>
+      <div class="flow-step">Finishing & Dry</div><div class="flow-arrow">→</div>
+      <div class="flow-step problem">QC Inspection</div><div class="flow-arrow">→</div>
+      <div class="flow-step">Conditioning</div><div class="flow-arrow">→</div>
+      <div class="flow-step highlight">Finish Folding</div>
+    </div>
+    <div style="margin-top:10px;" class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#5ab5f7"></div> Monitored stage</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div> Problem stage identified</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#3d5a70"></div> Standard stage</div>
+    </div>
+  </div>
+</div>
+
+<!-- PH TAB -->
+<div id="tab-ph" class="main section-hidden">
+  <div class="kpi-row" style="grid-template-columns:repeat(4,1fr);">
+    <div class="kpi-card green">
+      <div class="kpi-label">Ideal RFD pH</div>
+      <div class="kpi-value green">5.5–6.0</div>
+      <div class="kpi-sub">Pre-treatment stage</div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-label">Ideal Dyebath pH</div>
+      <div class="kpi-value blue">11–12</div>
+      <div class="kpi-sub">Alkaline dye fixation</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-label">Ideal Soaping pH</div>
+      <div class="kpi-value amber">7.5–8.0</div>
+      <div class="kpi-sub">Neutral afterwash</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">pH-related Failures</div>
+      <div class="kpi-value red">3</div>
+      <div class="kpi-sub">Out of 12 batches checked</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">pH Readings by Machine & Stage <span>Real batch data — Welspun Vapi</span></div>
+      <table class="data-table">
+        <thead>
+          <tr><th>Machine</th><th>Batch</th><th>Customer</th><th>Fabric</th><th>RFD pH</th><th>Dye pH</th><th>Soaping pH</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>SF-03</td><td>4287798</td><td>IKEA</td><td>Carded 450g</td><td><span class="ph-pill ph-ok">5.5</span></td><td><span class="ph-pill ph-ok">11.5</span></td><td><span class="ph-pill ph-ok">7.6</span></td></tr>
+          <tr><td>SF-23</td><td>4287910</td><td>Christy</td><td>Org Towel</td><td><span class="ph-pill ph-ok">5.6</span></td><td><span class="ph-pill ph-ok">11.4</span></td><td><span class="ph-pill ph-ok">7.5</span></td></tr>
+          <tr><td>SF-18</td><td>4287917</td><td>Christy UK</td><td>Supreme Hygro</td><td><span class="ph-pill ph-ok">5.5</span></td><td><span class="ph-pill ph-ok">11.5</span></td><td><span class="ph-pill ph-ok">7.6</span></td></tr>
+          <tr><td>SF-14</td><td>4287849</td><td>Walmart</td><td>Solucell</td><td><span class="ph-pill ph-warn">N/A</span></td><td><span class="ph-pill ph-warn">—</span></td><td><span class="ph-pill ph-ok">7.6</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <div class="panel-title">pH Deviation Analysis <span>Set vs actual by stage</span></div>
+      <div class="chart-wrap" style="height:260px;">
+        <canvas id="phChart" role="img" aria-label="Bar chart comparing ideal vs actual pH across RFD, dyebath and soaping stages">pH comparison across processing stages.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">pH Impact on RFT — Key Findings</div>
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; font-size:13px; color:#a8c4dc; line-height:1.7;">
+      <div style="background:#0f1923; border-radius:5px; padding:12px; border-left:3px solid #5ab5f7;">
+        <div style="font-weight:600; color:#5ab5f7; margin-bottom:5px;">Finding 1 — RFD Stage</div>
+        Workers observed to skip pH checks during RFD sampling due to workload. This led to undetected alkalinity deviations causing shade variation in subsequent dyeing.
+      </div>
+      <div style="background:#0f1923; border-radius:5px; padding:12px; border-left:3px solid #f59e0b;">
+        <div style="font-weight:600; color:#f59e0b; margin-bottom:5px;">Finding 2 — Dyebath Stage</div>
+        pH above 12 causes fibre degradation; below 10.5 causes poor dye fixation. Batch SF-14 showed incomplete data — RFD pH not recorded, creating traceability gap.
+      </div>
+      <div style="background:#0f1923; border-radius:5px; padding:12px; border-left:3px solid #22c55e;">
+        <div style="font-weight:600; color:#22c55e; margin-bottom:5px;">Recommendation</div>
+        Mandatory pH checkpoint introduced at RFD stage for all batches. Soaping pH maintained consistently at 7.5–7.6 across all 4 monitored batches — no action required.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DOSING TAB -->
+<div id="tab-dosing" class="main section-hidden">
+  <div class="kpi-row" style="grid-template-columns:repeat(3,1fr);">
+    <div class="kpi-card amber">
+      <div class="kpi-label">Avg Colour Dosing Delay</div>
+      <div class="kpi-value amber">+1.5 min</div>
+      <div class="kpi-sub">Set vs actual avg gap</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Avg Salt Dosing Delay</div>
+      <div class="kpi-value red">+2 min</div>
+      <div class="kpi-sub">Critical for dye uptake</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-label">Avg Soda Dosing Delay</div>
+      <div class="kpi-value amber">+5 min</div>
+      <div class="kpi-sub">Highest deviation found</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">Dosing Time: Set vs Actual <span>Additional tank dispensing study</span></div>
+      <div style="margin-bottom:12px; font-size:11px;" class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#1a6fa8"></div>Set time</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>Actual time</div>
+      </div>
+
+      <div style="font-size:11px; color:#6b8aa8; margin-bottom:8px;">SF-02 | Batch 4287741 | DMART | BOG Shade</div>
+      <div class="dosing-row">
+        <div class="dosing-label">Colour</div>
+        <div class="dosing-bar-bg"><div class="dosing-bar set-bar" style="width:67%"></div></div>
+        <div class="dosing-val">20 min</div>
+      </div>
+      <div class="dosing-row">
+        <div class="dosing-label">Colour actual</div>
+        <div class="dosing-bar-bg"><div class="dosing-bar actual-bar" style="width:73%"></div></div>
+        <div class="dosing-val">22 min ▲</div>
+      </div>
+      <div class="dosing-row">
+        <div class="dosing-label">Salt</div>
+        <div class="dosing-bar-bg"><div class="dosing-bar set-bar" style="width:33%"></div></div>
+        <div class="dosing-val">10 min</div>
+      </div>
+      <div class="dosing-row">
+        <div class="dosing-label">Salt actual</div>
+        <div class="dosing-bar-bg"><div class="dosing-bar actual-bar" style="width:40%"></div></div>
+        <div class="dosing-val">12 min ▲</div>
+      </div>
+      <div class="dosing-row">
+        <div class="dosing-label">Soda</div>
+        <div class="dosing-bar-bg"><div class="dosing-bar set-bar" style="width:100%"></div></div>
+        <div class="dosing-val">40 min</div>
+      </div>
+      <div class="dosing-row">
+        <div class="dosing-label">Soda actual</div>
+        <div class="dosing-bar-bg"><div class="dosing-bar actual-bar" style="width:100%"></div></div>
+        <div class="dosing-val">45 min ▲</div>
+      </div>
+
+      <div style="margin-top:14px; font-size:11px; color:#6b8aa8;">SF-03 | Batch 4287637 | Sheridan | Ginger Peach</div>
+      <div class="dosing-row" style="margin-top:8px;">
+        <div class="dosing-label">Colour</div>
+        <div class="dosing-bar-bg"><div class="dosing-bar set-bar" style="width:67%"></div></div>
+        <div class="dosing-val">20 min</div>
+      </div>
+      <div class="dosing-row">
+        <div class="dosing-label">Colour actual</div>
+        <div class="dosing-bar-bg"><div class="dosing-bar set-bar" style="width:67%"></div></div>
+        <div class="dosing-val">20 min ✓</div>
+      </div>
+      <div class="dosing-row">
+        <div class="dosing-label">Soda</div>
+        <div class="dosing-bar-bg"><div class="dosing-bar actual-bar" style="width:100%"></div></div>
+        <div class="dosing-val">40 min ▲</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Cumulative Delay Impact <span>Minutes over target per batch</span></div>
+      <div class="chart-wrap" style="height:200px;">
+        <canvas id="dosingChart" role="img" aria-label="Grouped bar chart of set vs actual dosing times for colour, salt and soda">Dosing time comparison set vs actual.</canvas>
+      </div>
+      <div style="background:#0f1923; border-radius:5px; padding:12px; margin-top:14px; font-size:12px; color:#a8c4dc; line-height:1.6; border-left:3px solid #ef4444;">
+        <strong style="color:#ef4444;">Key Finding:</strong> Salt excess hold time causes patchiness on fabric. Soda dosing delay was the highest deviation recorded (+5 min avg). Automatic dispensing system timing inaccuracies identified as primary driver — manual intervention required when DAP tanks run empty without alert.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WHITENESS TAB -->
+<div id="tab-whiteness" class="main section-hidden">
+  <div class="kpi-row" style="grid-template-columns:repeat(4,1fr);">
+    <div class="kpi-card blue">
+      <div class="kpi-label">Avg Whiteness — Carded</div>
+      <div class="kpi-value blue">41.6</div>
+      <div class="kpi-sub">WI index avg</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Avg Whiteness — Solucell</div>
+      <div class="kpi-value purple">57.0</div>
+      <div class="kpi-sub">WI index avg</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Avg Whiteness — Hygro</div>
+      <div class="kpi-value green">46.9</div>
+      <div class="kpi-sub">WI index avg</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-label">Avg Whiteness — Combed</div>
+      <div class="kpi-value amber">43.9</div>
+      <div class="kpi-sub">WI index avg</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">Whiteness Index by Batch <span>Real data from bleaching study</span></div>
+      <div class="chart-wrap" style="height:280px;">
+        <canvas id="wiChart" role="img" aria-label="Scatter chart of whiteness index values across batches by fabric type">Whiteness index across all monitored batches.</canvas>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Raw Whiteness Data — Sample Batches <span>All peroxide-free, no hardness</span></div>
+      <table class="data-table">
+        <thead><tr><th>Machine</th><th>Batch</th><th>Fabric</th><th>WI Index</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>SF-36</td><td>4288042</td><td>Carded</td><td>41.38</td><td><span class="ph-pill ph-ok">Pass</span></td></tr>
+          <tr><td>SF-08</td><td>4288238</td><td>Solucell</td><td>56.72</td><td><span class="ph-pill ph-ok">Pass</span></td></tr>
+          <tr><td>SF-09</td><td>4288295</td><td>Solucell</td><td>56.08</td><td><span class="ph-pill ph-ok">Pass</span></td></tr>
+          <tr><td>SF-18</td><td>4287803</td><td>Hygro</td><td>46.73</td><td><span class="ph-pill ph-ok">Pass</span></td></tr>
+          <tr><td>SF-29</td><td>4287830</td><td>Hygro</td><td>46.32</td><td><span class="ph-pill ph-ok">Pass</span></td></tr>
+          <tr><td>SF-11</td><td>4288396</td><td>Combed</td><td>44.32</td><td><span class="ph-pill ph-ok">Pass</span></td></tr>
+          <tr><td>SF-14</td><td>4288290</td><td>Carded</td><td>40.42</td><td><span class="ph-pill ph-ok">Pass</span></td></tr>
+          <tr><td>SF-17</td><td>4288277</td><td>Carded</td><td>43.23</td><td><span class="ph-pill ph-ok">Pass</span></td></tr>
+          <tr><td>SF-35</td><td>4288457</td><td>Hygro</td><td>57.32</td><td><span class="ph-pill ph-warn">Review</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MACHINES TAB -->
+<div id="tab-machines" class="main section-hidden">
+  <div class="kpi-row" style="grid-template-columns:repeat(4,1fr);">
+    <div class="kpi-card blue">
+      <div class="kpi-label">Total Machines</div>
+      <div class="kpi-value blue">38</div>
+      <div class="kpi-sub">Across 3 bays</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Total Chambers</div>
+      <div class="kpi-value purple">101</div>
+      <div class="kpi-sub">Bay 1:40 | Bay 2:36 | Bay 3:35</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Machines with Faults</div>
+      <div class="kpi-value red">3</div>
+      <div class="kpi-sub">SF-29, SF-01, SF-08</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Avg Machine Capacity</div>
+      <div class="kpi-value green">1.1t</div>
+      <div class="kpi-sub">Range: 200kg – 1600kg</div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:14px;">
+    <div class="panel-title">Machine Fault Log — Study Period <span>Identified during RFT investigation</span></div>
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; font-size:13px;">
+      <div style="background:#2a0d0d; border-radius:5px; padding:12px; border-left:3px solid #ef4444;">
+        <div style="font-weight:700; color:#ef4444; margin-bottom:5px;">SF-29 — Winch Speed Fault</div>
+        <div style="color:#a8c4dc; line-height:1.6;">Winch speed increases automatically → rope entanglement → batch process delay beyond set time period. Requires manual intervention and speed calibration.</div>
+      </div>
+      <div style="background:#2a0d0d; border-radius:5px; padding:12px; border-left:3px solid #ef4444;">
+        <div style="font-weight:700; color:#ef4444; margin-bottom:5px;">SF-01 — Main Pump Failure</div>
+        <div style="color:#a8c4dc; line-height:1.6;">Main pump turns off automatically → patchiness in fabric → delay time exceeds target. Root cause: electrical fault in pump control circuit.</div>
+      </div>
+      <div style="background:#2a0d0d; border-radius:5px; padding:12px; border-left:3px solid #f59e0b;">
+        <div style="font-weight:700; color:#f59e0b; margin-bottom:5px;">SF-08 — Dosing Motor Stop</div>
+        <div style="color:#a8c4dc; line-height:1.6;">Dosing motor stops mid-process → FLM adds chemicals manually to additional tank → timing deviation → potential shade variation and RFT failure.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Machine Capacity Overview — Bay 1 Sample <span>Brazzolli & Thies machines</span></div>
+    <div class="machine-grid">
+      <div class="m-card"><div class="m-id">SF-02</div><div class="m-type">Brazzolli | Bay 3</div><div class="m-wi wi-good" style="font-size:11px;">1600 kg | 4ch</div><div class="m-status s-ok">Active</div></div>
+      <div class="m-card"><div class="m-id">SF-01</div><div class="m-type">Brazzolli | Bay 2</div><div class="m-wi wi-low" style="font-size:11px;">1200 kg | 3ch</div><div class="m-status s-warn">Fault</div></div>
+      <div class="m-card"><div class="m-id">SF-08</div><div class="m-type">Brazzolli | Bay 3</div><div class="m-wi wi-low" style="font-size:11px;">800 kg | 2ch</div><div class="m-status s-warn">Dosing</div></div>
+      <div class="m-card"><div class="m-id">SF-29</div><div class="m-type">MCS | Bay 1</div><div class="m-wi wi-low" style="font-size:11px;">1200 kg | 6ch</div><div class="m-status s-warn">Winch</div></div>
+      <div class="m-card"><div class="m-id">SF-35</div><div class="m-type">Brazzolli | Bay 1</div><div class="m-wi wi-good" style="font-size:11px;">1600 kg | 4ch</div><div class="m-status s-ok">Active</div></div>
+      <div class="m-card"><div class="m-id">SF-36</div><div class="m-type">Brazzolli | Bay 2</div><div class="m-wi wi-good" style="font-size:11px;">1600 kg | 4ch</div><div class="m-status s-ok">Active</div></div>
+      <div class="m-card"><div class="m-id">SF-17</div><div class="m-type">Brazzolli | Bay 2</div><div class="m-wi wi-good" style="font-size:11px;">1200 kg | 3ch</div><div class="m-status s-ok">Active</div></div>
+      <div class="m-card"><div class="m-id">SF-14</div><div class="m-type">Brazzolli | Bay 3</div><div class="m-wi wi-mid" style="font-size:11px;">200 kg | 1ch</div><div class="m-status s-ok">Active</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <span>Amritpal Singh &nbsp;|&nbsp; Industrial Training Project &nbsp;|&nbsp; Welspun India Ltd, Vapi &nbsp;|&nbsp; Mentor: Mr. Berinder Dey</span>
+  <span>Data collected Jun–Aug 2023 &nbsp;|&nbsp; La Trobe University MBusA Portfolio</span>
+</div>
+
+<script>
+function showTab(name, el) {
+  document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('section-hidden'));
+  document.getElementById('tab-' + name).classList.remove('section-hidden');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+const gridColor = 'rgba(30,58,80,0.6)';
+const tickColor = '#6b8aa8';
+
+// RFT Trend
+new Chart(document.getElementById('rftTrend'), {
+  type: 'line',
+  data: {
+    labels: ['Wk1','Wk2','Wk3','Wk4','Wk5','Wk6','Wk7','Wk8'],
+    datasets: [
+      { label: 'Baseline RFT', data: [89,88,89,87,89,88,89,89], borderColor:'#ef4444', borderDash:[5,4], borderWidth:2, pointRadius:3, fill:false, tension:0.3 },
+      { label: 'Improved RFT', data: [89,89,90,90,91,92,92,93], borderColor:'#22c55e', borderWidth:2.5, pointRadius:3, fill: { target:'origin', above:'rgba(34,197,94,0.07)' }, tension:0.3 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: tickColor, font:{size:11} } },
+      y: { min:85, max:95, grid: { color: gridColor }, ticks: { color: tickColor, font:{size:11}, callback: v => v + '%' } }
+    }
+  }
+});
+
+// Gauge (doughnut)
+new Chart(document.getElementById('gaugeChart'), {
+  type: 'doughnut',
+  data: {
+    datasets: [{
+      data: [93, 7],
+      backgroundColor: ['#22c55e', '#1e3a50'],
+      borderWidth: 0,
+      circumference: 180,
+      rotation: 270
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '75%',
+    plugins: { legend: { display: false }, tooltip: { enabled: false } }
+  }
+});
+
+// Root cause
+new Chart(document.getElementById('causeChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Timing delay','pH deviation','Machine fault','Under capacity','Manual error'],
+    datasets: [{ label: 'Occurrences', data: [12, 7, 5, 4, 3], backgroundColor: ['#ef4444','#f59e0b','#a78bfa','#5ab5f7','#22c55e'], borderRadius: 3 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: tickColor, font:{size:10} } },
+      y: { grid: { color: gridColor }, ticks: { color: tickColor, font:{size:10} } }
+    }
+  }
+});
+
+// Fiber type donut
+new Chart(document.getElementById('fiberChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Carded','Solucell','Hygro','Combed'],
+    datasets: [{ data: [40,30,20,10], backgroundColor: ['#5ab5f7','#a78bfa','#22c55e','#f59e0b'], borderWidth: 0 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, cutout:'65%', plugins: { legend: { display: false }, tooltip: { enabled: true } } }
+});
+
+// Buyers
+new Chart(document.getElementById('buyerChart'), {
+  type: 'bar',
+  data: {
+    labels: ['IKEA','Walmart','Christy','DMART','Sheridan','Kohl\'s'],
+    datasets: [{ label: 'Batches', data: [6, 4, 3, 2, 2, 1], backgroundColor: '#1a6fa8', borderRadius: 3 }]
+  },
+  options: {
+    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: tickColor, font:{size:10} } },
+      y: { grid: { color: 'transparent' }, ticks: { color: tickColor, font:{size:11} } }
+    }
+  }
+});
+
+// pH comparison
+new Chart(document.getElementById('phChart'), {
+  type: 'bar',
+  data: {
+    labels: ['RFD (ideal 5.5-6)', 'Dyebath (ideal 11-12)', 'Soaping (ideal 7.5-8)'],
+    datasets: [
+      { label: 'Ideal mid', data: [5.75, 11.5, 7.75], backgroundColor: '#1a6fa8', borderRadius: 3 },
+      { label: 'SF-03 actual', data: [5.5, 11.5, 7.6], backgroundColor: '#22c55e', borderRadius: 3 },
+      { label: 'SF-23 actual', data: [5.6, 11.4, 7.5], backgroundColor: '#a78bfa', borderRadius: 3 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: tickColor, font:{size:10} } },
+      y: { min: 4, max: 13, grid: { color: gridColor }, ticks: { color: tickColor, font:{size:10} } }
+    }
+  }
+});
+
+// Dosing
+new Chart(document.getElementById('dosingChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Colour', 'Salt', 'Soda'],
+    datasets: [
+      { label: 'Set time (min)', data: [20, 10, 40], backgroundColor: '#1a6fa8', borderRadius: 3 },
+      { label: 'Actual time (min)', data: [22, 12, 45], backgroundColor: '#ef4444', borderRadius: 3 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: tickColor } },
+      y: { grid: { color: gridColor }, ticks: { color: tickColor, callback: v => v + ' min' } }
+    }
+  }
+});
+
+// Whiteness scatter
+new Chart(document.getElementById('wiChart'), {
+  type: 'scatter',
+  data: {
+    datasets: [
+      { label: 'Carded', data: [{x:1,y:40.42},{x:2,y:41.38},{x:3,y:43.23},{x:4,y:40.38},{x:5,y:41.32},{x:6,y:42.01}], backgroundColor:'#5ab5f7', pointRadius:7 },
+      { label: 'Solucell', data: [{x:1,y:57.76},{x:2,y:56.72},{x:3,y:56.08},{x:4,y:58.32}], backgroundColor:'#a78bfa', pointRadius:7 },
+      { label: 'Hygro', data: [{x:1,y:46.73},{x:2,y:47.38},{x:3,y:46.32},{x:4,y:57.32}], backgroundColor:'#22c55e', pointRadius:7 },
+      { label: 'Combed', data: [{x:1,y:43.53},{x:2,y:44.32},{x:3,y:43.56}], backgroundColor:'#f59e0b', pointRadius:7 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { display: false, min: 0, max: 7 },
+      y: { min: 35, max: 65, grid: { color: gridColor }, ticks: { color: tickColor, font:{size:10} }, title: { display: true, text: 'Whiteness Index', color: tickColor, font:{size:11} } }
+    }
+  }
+});
+</script>
+</body>
+</html>
